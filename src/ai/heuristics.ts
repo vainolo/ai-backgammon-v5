@@ -1,4 +1,5 @@
 import { pipCount } from '../engine/board'
+import { isOccupiable } from '../engine/moves'
 import {
   type BoardState,
   type Player,
@@ -10,8 +11,7 @@ import {
 
 function isOpenFor(board: BoardState, point: number, mover: Player): boolean {
   if (point < 1 || point > 24) return false
-  const p = board.points[point]
-  return !p || p.player === mover || p.count <= 1
+  return isOccupiable(board, point, mover)
 }
 
 /**
