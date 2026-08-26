@@ -1,4 +1,5 @@
 import { cloneBoard } from './board'
+import { expandDice } from './dice'
 import {
   type BoardState,
   type Move,
@@ -6,9 +7,17 @@ import {
   type PointIndex,
   HOME_RANGE,
   OTHER_PLAYER,
+  bearOffDistance,
   direction,
   entryPoint,
 } from './types'
+
+/** Whether `mover` could legally land a checker on `point` (own checkers, an
+ * open point, or an opposing blot to hit). Does not check board bounds. */
+export function isOccupiable(board: BoardState, point: PointIndex, mover: Player): boolean {
+  const p = board.points[point]
+  return !p || p.player === mover || p.count <= 1
+}
 
 export function canBearOff(board: BoardState, player: Player): boolean {
   if (board.bar[player] > 0) return false
@@ -19,10 +28,6 @@ export function canBearOff(board: BoardState, player: Player): boolean {
     if (p && p.player === player) return false
   }
   return true
-}
-
-function bearOffDistance(player: Player, point: PointIndex): number {
-  return player === 'white' ? 25 - point : point
 }
 
 function bearOffMovesForDie(board: BoardState, player: Player, pip: number): Move[] {
@@ -66,7 +71,7 @@ export function legalMovesForDie(board: BoardState, player: Player, pip: number)
   if (board.bar[player] > 0) {
     const entry = entryPoint(player, pip)
     const dest = board.points[entry]
-    if (!dest || dest.player === player || dest.count <= 1) {
+    if (isOccupiable(board, entry, player)) {
       moves.push({
         player,
         from: 'bar',
@@ -88,7 +93,7 @@ export function legalMovesForDie(board: BoardState, player: Player, pip: number)
     const dest = i + direction(player) * pip
     if (dest < 1 || dest > 24) continue
     const destPoint = board.points[dest]
-    if (!destPoint || destPoint.player === player || destPoint.count <= 1) {
+    if (isOccupiable(board, dest, player)) {
       moves.push({
         player,
         from: i,
@@ -137,10 +142,6 @@ export function applyMove(board: BoardState, move: Move): BoardState {
   return next
 }
 
-function pipsFromDice(dice: [number, number]): number[] {
-  return dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : [dice[0], dice[1]]
-}
-
 function removeOne(arr: number[], value: number): number[] {
   const idx = arr.indexOf(value)
   const copy = arr.slice()
@@ -183,7 +184,7 @@ export function getLegalMoveSequences(
   player: Player,
   dice: [number, number],
 ): Move[][] {
-  const pips = pipsFromDice(dice)
+  const pips = expandDice(dice)
   const all = generateSequences(board, player, pips)
   if (all.length === 0) return []
 

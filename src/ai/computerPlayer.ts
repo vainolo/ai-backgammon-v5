@@ -1,5 +1,5 @@
 import { applyMove } from '../engine/moves'
-import type { BoardState, GameState, Move, Player } from '../engine/types'
+import type { BoardState, Move, Player } from '../engine/types'
 import { evaluateBoard } from './heuristics'
 
 function applySequence(board: BoardState, sequence: Move[]): BoardState {
@@ -37,8 +37,4 @@ export function chooseBestSequence(
     }
   }
   return best
-}
-
-export function chooseComputerSequence(state: GameState, options: ChooseOptions = {}): Move[] | null {
-  return chooseBestSequence(state.board, state.turn, state.legalFullSequences, options)
 }

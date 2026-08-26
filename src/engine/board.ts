@@ -1,4 +1,4 @@
-import type { BoardState, Player, PointIndex } from './types'
+import { bearOffDistance, type BoardState, type Player, type PointIndex } from './types'
 
 export function createInitialBoard(): BoardState {
   const points: BoardState['points'] = {}
@@ -54,8 +54,7 @@ export function pipCount(board: BoardState, player: Player): number {
   for (let i = 1; i <= 24; i++) {
     const p = board.points[i]
     if (p && p.player === player) {
-      const distance = player === 'white' ? 25 - i : i
-      total += distance * p.count
+      total += bearOffDistance(player, i) * p.count
     }
   }
   total += board.bar[player] * 25

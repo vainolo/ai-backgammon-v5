@@ -5,7 +5,7 @@ import { Point } from './Point'
 interface BoardProps {
   state: GameState
   selected: Move['from'] | null
-  selectableFroms: Move['from'][]
+  selectableFroms: Set<Move['from']>
   destinationsForSelected: Move[]
   onSelect: (from: Move['from']) => void
   onMove: (move: Move) => void
@@ -70,10 +70,13 @@ function OffTray({
 export function Board({ state, selected, selectableFroms, destinationsForSelected, onSelect, onMove }: BoardProps) {
   const { board } = state
 
-  const destTo = (loc: PointIndex) => destinationsForSelected.find((m) => m.to === loc)
+  // destinationsForSelected only ever holds moves for one player (the side
+  // whose turn it is), so a single to-point lookup built once per render
+  // covers every point, the bar, and the off tray.
+  const destByTo = new Map(destinationsForSelected.map((m) => [m.to, m]))
 
   const renderPoint = (index: PointIndex, orientation: 'up' | 'down') => {
-    const dest = destTo(index)
+    const dest = destByTo.get(index)
     return (
       <Point
         key={index}
@@ -81,7 +84,7 @@ export function Board({ state, selected, selectableFroms, destinationsForSelecte
         point={board.points[index]}
         orientation={orientation}
         shade={index % 2 === 0 ? 'light' : 'dark'}
-        selectable={selectableFroms.includes(index)}
+        selectable={selectableFroms.has(index)}
         highlighted={!!dest}
         selected={selected === index}
         onClick={() => (dest ? onMove(dest) : onSelect(index))}
@@ -89,8 +92,7 @@ export function Board({ state, selected, selectableFroms, destinationsForSelecte
     )
   }
 
-  const offDestWhite = destinationsForSelected.find((m) => m.to === 'off' && m.player === 'white')
-  const offDestBlack = destinationsForSelected.find((m) => m.to === 'off' && m.player === 'black')
+  const offDest = destByTo.get('off')
 
   return (
     <div className="board">
@@ -99,24 +101,34 @@ export function Board({ state, selected, selectableFroms, destinationsForSelecte
         <BarCell
           player="black"
           count={board.bar.black}
-          selectable={selectableFroms.includes('bar') && state.turn === 'black'}
+          selectable={selectableFroms.has('bar') && state.turn === 'black'}
           selected={selected === 'bar' && state.turn === 'black'}
           onClick={() => onSelect('bar')}
         />
         {TOP_POINTS.slice(6).map((p) => renderPoint(p, 'down'))}
-        <OffTray player="white" count={board.off.white} highlighted={!!offDestWhite} onClick={() => offDestWhite && onMove(offDestWhite)} />
+        <OffTray
+          player="white"
+          count={board.off.white}
+          highlighted={!!offDest && state.turn === 'white'}
+          onClick={() => offDest && onMove(offDest)}
+        />
       </div>
       <div className="board__row board__row--bottom">
         {BOTTOM_POINTS.slice(0, 6).map((p) => renderPoint(p, 'up'))}
         <BarCell
           player="white"
           count={board.bar.white}
-          selectable={selectableFroms.includes('bar') && state.turn === 'white'}
+          selectable={selectableFroms.has('bar') && state.turn === 'white'}
           selected={selected === 'bar' && state.turn === 'white'}
           onClick={() => onSelect('bar')}
         />
         {BOTTOM_POINTS.slice(6).map((p) => renderPoint(p, 'up'))}
-        <OffTray player="black" count={board.off.black} highlighted={!!offDestBlack} onClick={() => offDestBlack && onMove(offDestBlack)} />
+        <OffTray
+          player="black"
+          count={board.off.black}
+          highlighted={!!offDest && state.turn === 'black'}
+          onClick={() => offDest && onMove(offDest)}
+        />
       </div>
     </div>
   )

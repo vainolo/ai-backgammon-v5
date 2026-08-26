@@ -1,5 +1,5 @@
 import { createInitialBoard } from './board'
-import { rollDice, type RandomFn } from './dice'
+import { expandDice, rollDice, type RandomFn } from './dice'
 import { applyMove, getLegalMoveSequences } from './moves'
 import { OTHER_PLAYER, type GameState, type Move, type Player } from './types'
 
@@ -35,7 +35,7 @@ export function rollForTurn(state: GameState, random: RandomFn = Math.random): G
 
   const nextState: GameState = {
     ...state,
-    dice: { values, remaining: dicePips(values) },
+    dice: { values, remaining: expandDice(values) },
     awaitingMove: true,
     movesPlayedThisTurn: [],
     legalFullSequences,
@@ -46,10 +46,6 @@ export function rollForTurn(state: GameState, random: RandomFn = Math.random): G
     return endTurn(nextState)
   }
   return nextState
-}
-
-function dicePips(values: [number, number]): number[] {
-  return values[0] === values[1] ? [values[0], values[0], values[0], values[0]] : [...values]
 }
 
 function moveEquals(a: Move, b: Move): boolean {

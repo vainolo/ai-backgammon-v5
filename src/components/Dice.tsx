@@ -1,3 +1,5 @@
+import { expandDice } from '../engine/dice'
+
 const PIPS: Record<number, [number, number][]> = {
   1: [[1, 1]],
   2: [[0, 0], [2, 2]],
@@ -20,7 +22,7 @@ function Die({ value, spent }: { value: number; spent: boolean }) {
 }
 
 export function Dice({ values, remaining }: { values: [number, number]; remaining: number[] }) {
-  const dieValues = values[0] === values[1] ? [values[0], values[0], values[0], values[0]] : values
+  const dieValues = expandDice(values)
   const remainingCopy = [...remaining]
   return (
     <div className="dice">

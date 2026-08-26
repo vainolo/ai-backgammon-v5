@@ -68,3 +68,8 @@ export function direction(player: Player): 1 | -1 {
 export function entryPoint(player: Player, pips: number): PointIndex {
   return player === 'white' ? pips : 25 - pips
 }
+
+/** Pips `player` needs to bear a checker off from `point`. */
+export function bearOffDistance(player: Player, point: PointIndex): number {
+  return player === 'white' ? 25 - point : point
+}
