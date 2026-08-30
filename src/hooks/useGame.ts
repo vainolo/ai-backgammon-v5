@@ -6,14 +6,23 @@ import type { GameState, Move, Player } from '../engine/types'
 export const HUMAN: Player = 'white'
 export const COMPUTER: Player = 'black'
 
-const COMPUTER_MOVE_DELAY_MS = 550
 const COMPUTER_ROLL_DELAY_MS = 650
+/** Pause after rolling, before the first checker moves, so the roll is readable. */
+const COMPUTER_FIRST_MOVE_DELAY_MS = 1300
+/** Pause between each subsequent checker move, so the sequence is easy to follow. */
+const COMPUTER_MOVE_STEP_DELAY_MS = 900
 
 export interface UseGame {
   state: GameState
   selected: Move['from'] | null
   selectableFroms: Set<Move['from']>
   destinationsForSelected: Move[]
+  /**
+   * The most recent dice roll (by either player), kept on screen after a
+   * turn ends instead of disappearing with `state.dice` - so the human can
+   * still see what the computer rolled until they roll their own dice.
+   */
+  displayDice: GameState['dice']
   roll: () => void
   select: (from: Move['from']) => void
   move: (destination: Move) => void
@@ -25,7 +34,12 @@ export function useGame(): UseGame {
   const [state, setState] = useState<GameState>(() => createGame())
   const [selected, setSelected] = useState<Move['from'] | null>(null)
   const [thinking, setThinking] = useState(false)
+  const [displayDice, setDisplayDice] = useState<GameState['dice']>(null)
   const computerPlan = useRef<{ sequences: Move[][]; chosen: Move[] } | null>(null)
+
+  useEffect(() => {
+    if (state.dice) setDisplayDice(state.dice)
+  }, [state.dice])
 
   const roll = useCallback(() => {
     setState((s) => (s.turn !== HUMAN || s.dice || s.winner ? s : rollForTurn(s)))
@@ -51,6 +65,7 @@ export function useGame(): UseGame {
     computerPlan.current = null
     setThinking(false)
     setSelected(null)
+    setDisplayDice(null)
     setState(createGame())
   }, [])
 
@@ -87,17 +102,19 @@ export function useGame(): UseGame {
       if (chosen.length === 0) {
         const id = setTimeout(() => {
           setState((s) => (s.turn === COMPUTER ? endTurn(s) : s))
-        }, COMPUTER_MOVE_DELAY_MS)
+        }, COMPUTER_FIRST_MOVE_DELAY_MS)
         return () => clearTimeout(id)
       }
 
-      const nextMove = chosen[state.movesPlayedThisTurn.length]
+      const already = state.movesPlayedThisTurn.length
+      const nextMove = chosen[already]
       if (!nextMove) return
 
+      const delay = already === 0 ? COMPUTER_FIRST_MOVE_DELAY_MS : COMPUTER_MOVE_STEP_DELAY_MS
       const id = setTimeout(() => {
         setThinking(false)
         setState((s) => (s.turn === COMPUTER && s.dice ? playMove(s, nextMove) : s))
-      }, COMPUTER_MOVE_DELAY_MS)
+      }, delay)
       return () => clearTimeout(id)
     }
   }, [state])
@@ -114,6 +131,7 @@ export function useGame(): UseGame {
     selected,
     selectableFroms,
     destinationsForSelected,
+    displayDice,
     roll,
     select,
     move,

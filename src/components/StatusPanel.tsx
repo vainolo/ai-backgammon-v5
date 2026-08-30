@@ -5,12 +5,13 @@ import { Dice } from './Dice'
 
 interface StatusPanelProps {
   state: GameState
+  displayDice: GameState['dice']
   thinking: boolean
   onRoll: () => void
   onNewGame: () => void
 }
 
-export function StatusPanel({ state, thinking, onRoll, onNewGame }: StatusPanelProps) {
+export function StatusPanel({ state, displayDice, thinking, onRoll, onNewGame }: StatusPanelProps) {
   const humanPip = pipCount(state.board, HUMAN)
   const computerPip = pipCount(state.board, COMPUTER)
 
@@ -34,7 +35,7 @@ export function StatusPanel({ state, thinking, onRoll, onNewGame }: StatusPanelP
         <span className={`badge badge--${COMPUTER}`}>Computer (Black) · pips {computerPip}</span>
       </div>
       <p className="status-panel__message">{message}</p>
-      {state.dice && <Dice values={state.dice.values} remaining={state.dice.remaining} />}
+      {displayDice && <Dice values={displayDice.values} remaining={displayDice.remaining} />}
       <div className="status-panel__actions">
         {!state.dice && !state.winner && state.turn === HUMAN && (
           <button type="button" className="btn" onClick={onRoll}>
